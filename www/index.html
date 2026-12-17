@@ -121,4 +121,4 @@ const msg=`أهلاً ${r.full_name} 👋\nتمت الموافقة على حسا
 const d=document.createElement('div');d.id='sh';d.innerHTML=`<div><h3>تمت الموافقة على ${esc(r.full_name)}</h3><p>اسم المستخدم: <b>${esc(r.username)}</b><br>الرمز: <b>${code}</b></p><a class="btn g" target=_blank href="${wa(r.whatsapp,msg)}">إرسال الرمز بالواتساب</a><button class="btn s" onclick="this.closest('#sh').remove();go('regs')">تم</button></div>`;document.body.append(d)}
 async function rej(id){await sb.from('registrations').update({status:'rejected'}).eq('id',id);go('regs')}
 boot();
-</script></body></html>
+</script><script src="extra.js"></script></body></html>
