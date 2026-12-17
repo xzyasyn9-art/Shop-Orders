@@ -1,0 +1,124 @@
+<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>طلبات توكي شوبينج</title><meta name="theme-color" content="#14232B">
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+:root{--paper:#F2F5F4;--card:#fff;--ink:#14232B;--mut:#6B7A80;--line:#DCE3E2;--acc:#F0A500;--ok:#1E8E5A;--bad:#C73E3E}
+@media(prefers-color-scheme:dark){:root{--paper:#0E171C;--card:#17262D;--ink:#EAF0F0;--mut:#93A3A9;--line:#26383F}}
+*{box-sizing:border-box}body{margin:0;background:var(--paper);color:var(--ink);font-family:Cairo,system-ui,sans-serif;padding-bottom:70px}
+header{background:#14232B;color:#fff;display:flex;gap:10px;align-items:center;padding:12px 14px;padding-top:calc(12px + env(safe-area-inset-top,0px))}
+header span{flex:1;color:#F0A500;font-size:13px}header button{background:none;border:1px solid #456;color:#fff;border-radius:8px;padding:4px 10px;font:inherit}
+main,.wrap{padding:14px;max-width:640px;margin:auto}
+nav{position:fixed;bottom:0;inset-inline:0;display:flex;background:#14232B;padding-bottom:env(safe-area-inset-bottom,0px)}
+nav button{flex:1;background:none;border:0;color:#9fb0b6;padding:14px 4px;font:inherit;font-size:13px}nav .on{color:#F0A500;font-weight:800;box-shadow:inset 0 3px #F0A500}
+.hero{background:#14232B;color:#fff;padding:48px 20px 28px;padding-top:calc(48px + env(safe-area-inset-top,0px))}.hero h1{margin:0;font-size:26px;font-weight:800}.hero p{margin:6px 0 0;color:#F0A500}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px;margin:0 0 12px}
+input,select,textarea{width:100%;padding:12px;margin:0 0 10px;border:1px solid var(--line);border-radius:10px;background:var(--card);color:var(--ink);font:inherit}
+.btn{width:100%;background:#F0A500;color:#14232B;border:0;border-radius:10px;padding:13px;font:inherit;font-weight:800;display:block;text-align:center;text-decoration:none;margin:4px 0}
+.btn.s{background:var(--line);color:var(--ink)}.btn.r{background:var(--bad);color:#fff}.btn.g{background:var(--ok);color:#fff}
+.row{display:flex;gap:8px}.row .btn{flex:1}.lnk{background:none;border:0;color:var(--mut);width:100%;padding:10px;font:inherit}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}.pc{background:var(--card);border:1px solid var(--line);border-radius:12px;overflow:hidden;padding-bottom:8px}
+.pc img{width:100%;aspect-ratio:3/4;object-fit:cover;background:var(--line);display:block}.pc b,.pc small,.pc .pr{display:block;padding:4px 10px 0}.pc small{color:var(--mut)}.pr{font-weight:800}
+.mut{color:var(--mut)}.tag{display:inline-block;padding:2px 10px;border-radius:99px;font-size:12px;background:var(--line)}.late{background:var(--bad);color:#fff}
+.imgs{display:flex;gap:8px;overflow-x:auto;margin-bottom:10px}.imgs img,.imgs video{height:300px;border-radius:12px}
+pre{white-space:pre-wrap;font:inherit;margin:0}
+#sh{position:fixed;inset:0;background:#000a;display:flex;align-items:flex-end;z-index:9}#sh>div{background:var(--card);width:100%;padding:18px;border-radius:18px 18px 0 0}
+#toast{position:fixed;top:16px;inset-inline:16px;background:#14232B;color:#fff;padding:12px;border-radius:10px;text-align:center;opacity:0;pointer-events:none;transition:.2s;z-index:99}#toast.show{opacity:1}
+</style></head><body><div id="app"></div><div id="toast"></div>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+<script>
+const URL_='https://qzthepkebwcpjlwmfswd.supabase.co',KEY='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InF6dGhlcGtlYndjcGpsd21mc3dkIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTc1Mzk3NDUsImV4cCI6MjExMzExNTc0NX0.NSBmtUPhm-K3QcSnrjIKfWYB5akxHW-9na8nWwi3Grs';
+const sb=supabase.createClient(URL_,KEY),$=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const mail=u=>u.trim().toLowerCase()+'@toky.app',val=i=>$('#'+i).value.trim(),put=h=>$('#app').innerHTML=h,v=h=>$('#v').innerHTML=h;
+const toast=m=>{const t=$('#toast');t.textContent=m;t.className='show';setTimeout(()=>t.className='',3200)};
+const days=d=>Math.ceil((new Date(d)-Date.now())/864e5);
+const wa=(n,t)=>{n=String(n).replace(/\D/g,'');if(n.startsWith('0'))n='20'+n.slice(1);return 'https://wa.me/'+n+'?text='+encodeURIComponent(t)};
+const ST={new:'جديد',confirmed:'تم التأكيد',preparing:'جاري التجهيز',shipped:'تم الشحن',completed:'مكتمل',cancelled:'ملغي'};
+let me=null,tab='',P=null,R=[],STORE=null;
+const TABS={customer:[['shop','المتجر'],['my','طلباتي']],merchant:[['mine','منتجاتي'],['add','إضافة'],['sord','الطلبات']],admin:[['regs','التسجيلات'],['aord','الطلبات'],['late','المتأخرة'],['stores','المحلات']]};TABS.super_admin=TABS.admin;
+
+function loginView(){put(`<div class=hero><h1>طلبات توكي شوبينج</h1><p>ملابس من محلات كثيرة في مكان واحد</p></div><div class=wrap><div class=card>
+<input id=u placeholder="اسم المستخدم" autocapitalize=none><input id=c type=password placeholder="الرمز">
+<button class=btn onclick=login()>دخول</button><button class=lnk onclick=regView()>إنشاء حساب جديد</button>
+<button class=lnk id=sa hidden onclick=superView()>تسجيل المدير العام (أول مرة)</button></div></div>`);
+sb.rpc('has_super_admin').then(r=>{if(r.data===false)$('#sa').hidden=false})}
+async function login(){const{error}=await sb.auth.signInWithPassword({email:mail(val('u')),password:val('c')});if(error)return toast('الاسم أو الرمز غير صحيح');boot()}
+function superView(){put(`<div class=hero><h1>المدير العام</h1><p>أول حساب يسجل هو المدير</p></div><div class=wrap><div class=card>
+<input id=u placeholder="اسم المستخدم (إنجليزي)" autocapitalize=none><input id=n placeholder="الاسم بالكامل"><input id=c type=password placeholder="الرمز (6 أحرف على الأقل)">
+<button class=btn onclick=claim()>تسجيل</button><button class=lnk onclick=loginView()>رجوع</button></div></div>`)}
+async function claim(){const u=val('u'),c=val('c');if(!/^[a-z0-9_.]{3,20}$/.test(u))return toast('الاسم بحروف إنجليزية وأرقام فقط');if(c.length<6)return toast('الرمز 6 أحرف على الأقل');
+const{data,error}=await sb.auth.signUp({email:mail(u),password:c});if(error)return toast(error.message);
+if(!data.session)return toast('فعّل الدخول بدون تأكيد البريد من إعدادات Supabase');
+const r=await sb.rpc('claim_super_admin',{p_username:u,p_name:val('n')});if(r.error)return toast('المدير العام موجود بالفعل');boot()}
+function regView(){put(`<div class=hero><h1>حساب جديد</h1><p>الإدارة هتراجع طلبك وتبعتلك الرمز على الواتساب</p></div><div class=wrap><div class=card>
+<select id=rl onchange="$('#sn').hidden=this.value!='merchant'"><option value=customer>زبون</option><option value=merchant>صاحب محل</option></select>
+<input id=u placeholder="اسم المستخدم (إنجليزي)" autocapitalize=none><input id=n placeholder="الاسم بالكامل"><input id=ph type=tel placeholder="رقم الهاتف"><input id=w type=tel placeholder="رقم الواتساب"><input id=sn placeholder="اسم المحل" hidden>
+<button class=btn onclick=sendReg()>إرسال الطلب</button><button class=lnk onclick=loginView()>رجوع</button></div></div>`)}
+async function sendReg(){const u=val('u').toLowerCase(),role=val('rl');if(!/^[a-z0-9_.]{3,20}$/.test(u))return toast('الاسم بحروف إنجليزية وأرقام فقط');
+if(!val('n')||!val('w'))return toast('اكتب الاسم ورقم الواتساب');if(role=='merchant'&&!val('sn'))return toast('اكتب اسم المحل');
+const{error}=await sb.from('registrations').insert({username:u,full_name:val('n'),phone:val('ph'),whatsapp:val('w'),role,store_name:role=='merchant'?val('sn'):null});
+if(error)return toast('تعذر إرسال الطلب');put(`<div class=hero><h1>تم إرسال طلبك</h1><p>انتظر موافقة الإدارة، والرمز هيوصلك على الواتساب</p></div><div class=wrap><button class=btn onclick=loginView()>رجوع</button></div>`)}
+
+async function boot(){const{data:{session}}=await sb.auth.getSession();if(!session)return loginView();
+const{data:p}=await sb.from('profiles').select('*').eq('id',session.user.id).maybeSingle();
+if(!p||p.status!=='approved'){await sb.auth.signOut();toast('الحساب غير مفعّل بعد');return loginView()}
+me=p;if(p.must_change_code)return changeView();tab=TABS[p.role][0][0];shell()}
+function changeView(){put(`<div class=hero><h1>غيّر الرمز</h1><p>اختر رمزاً جديداً خاصاً بك</p></div><div class=wrap><div class=card><input id=c type=password placeholder="الرمز الجديد (6 أحرف على الأقل)"><button class=btn onclick=chg()>حفظ</button></div></div>`)}
+async function chg(){const c=val('c');if(c.length<6)return toast('الرمز 6 أحرف على الأقل');const{error}=await sb.auth.updateUser({password:c});if(error)return toast('تعذر التغيير');await sb.rpc('code_changed');me.must_change_code=false;tab=TABS[me.role][0][0];shell()}
+async function out(){await sb.auth.signOut();me=null;loginView()}
+function shell(){put(`<header><b>طلبات توكي</b><span>${esc(me.full_name)}</span><button onclick=out()>خروج</button></header><main id=v></main><nav>${TABS[me.role].map(([k,l])=>`<button class="${k==tab?'on':''}" onclick="go('${k}')">${l}</button>`).join('')}</nav>`);VIEWS[tab]()}
+const go=k=>{tab=k;shell()};
+function oc(o,act=''){const d=o.received_at?null:days(o.deadline_at);
+return `<div class=card><b>طلب #${o.order_no} — ${esc(o.products?.name||'')}</b><div class=mut>${esc(o.stores?.name||o.store_name||'')} · ${o.price} ج · ${o.qty} قطعة${o.size?' · '+esc(o.size):''}${o.color?' · '+esc(o.color):''}</div>
+<p>${esc(o.customer_name)} · ${esc(o.customer_phone)}<br>${esc(o.address)}${o.notes?'<br>'+esc(o.notes):''}</p>
+<span class=tag>${ST[o.status]}</span> ${o.received_at?'<span class=tag>تم الاستلام</span>':d>=0?`<span class=tag>متبقي ${d} يوم للتسليم</span>`:`<span class="tag late">متأخر ${-d} يوم</span>`}${act}</div>`}
+
+const VIEWS={
+async shop(){const{data}=await sb.from('products').select('*,stores(name,accepting_orders)').eq('is_active',true).order('created_at',{ascending:false});
+v(`<input placeholder="ابحث عن قطعة" oninput="document.querySelectorAll('.pc').forEach(e=>e.hidden=!e.dataset.n.includes(this.value))"><div class=grid>${(data||[]).map(p=>`<div class=pc data-n="${esc(p.name)}" onclick="prod('${p.id}')"><img src="${esc(p.images?.[0]||'')}" loading=lazy><b>${esc(p.name)}</b><small>${esc(p.stores?.name)}</small><span class=pr>${p.price} ج</span></div>`).join('')}</div>${data?.length?'':'<p class=mut>لا توجد منتجات بعد</p>'}`)},
+async my(){const{data}=await sb.from('orders').select('*,products(name),stores(name)').eq('customer_id',me.id).order('created_at',{ascending:false});
+v((data||[]).map(o=>oc(o,o.received_at||o.status=='cancelled'?'':`<button class="btn g" onclick="got('${o.id}')">تم الاستلام</button>`)).join('')||'<p class=mut>لا توجد طلبات</p>')},
+async mine(){const s=await myStore();if(!s)return v('<p class=mut>لا يوجد محل مرتبط بحسابك</p>');const{data}=await sb.from('products').select('*').eq('store_id',s.id).order('created_at',{ascending:false});
+v(`<h3>${esc(s.name)}</h3>`+(data||[]).map(p=>`<div class=card><b>${esc(p.name)}</b> — ${p.price} ج<div class=mut>الكمية: ${p.quantity} ${p.is_active?'':'· موقوف'}${p.suspended_reason?' · '+esc(p.suspended_reason):''}</div><button class="btn s" onclick="tg('${p.id}',${!p.is_active})">${p.is_active?'إخفاء':'إظهار'}</button></div>`).join(''))},
+add(){v(`<div class=card><input id=pn placeholder="اسم القطعة"><input id=pp type=number placeholder="السعر بالجنيه"><input id=ps placeholder="المقاسات (افصل بفاصلة: S, M, L)"><input id=pc placeholder="الألوان (افصل بفاصلة)"><input id=pq type=number placeholder="الكمية">
+<label class=mut>صور القطعة</label><input id=im type=file accept="image/*" multiple><label class=mut>فيديو قصير (اختياري)</label><input id=vd type=file accept="video/*">
+<textarea id=pd rows=6 placeholder="الوصف: اكتب كل ما تريده (الخامة، التفاصيل، شروط الاستبدال، مدة التجهيز...)"></textarea><button class=btn onclick=save()>نشر المنتج</button></div>`)},
+async sord(){const s=await myStore();if(!s)return v('');const{data}=await sb.from('orders').select('*,products(name)').eq('store_id',s.id).order('created_at',{ascending:false});
+v((data||[]).map(o=>oc({...o,store_name:s.name},o.status=='completed'||o.status=='cancelled'?'':`<div class=row><button class="btn s" onclick="us('${o.id}','preparing')">جاري التجهيز</button><button class="btn s" onclick="us('${o.id}','shipped')">تم الشحن</button></div>`)).join('')||'<p class=mut>لا توجد طلبات</p>')},
+async regs(){const{data}=await sb.from('registrations').select('*').eq('status','pending').order('created_at');R=data||[];
+v(R.map(r=>`<div class=card><b>${esc(r.full_name)}</b> <span class=tag>${r.role=='merchant'?'محل: '+esc(r.store_name):'زبون'}</span><div class=mut>${esc(r.username)} · ${esc(r.phone||'')} · واتساب ${esc(r.whatsapp)}</div><div class=row><button class="btn g" onclick="approve('${r.id}')">موافقة</button><button class="btn r" onclick="rej('${r.id}')">رفض</button></div></div>`).join('')||'<p class=mut>لا توجد طلبات تسجيل جديدة</p>')},
+async aord(){const{data}=await sb.from('orders').select('*,products(name),stores(name)').order('created_at',{ascending:false}).limit(100);v((data||[]).map(o=>oc(o)).join('')||'<p class=mut>لا توجد طلبات</p>')},
+async late(){const{data}=await sb.from('late_orders').select('*,products(name)').order('deadline_at');v((data||[]).map(o=>oc(o)).join('')||'<p class=mut>لا توجد طلبات متأخرة</p>')},
+async stores(){const{data}=await sb.from('stores').select('*').order('name');v((data||[]).map(s=>`<div class=card><b>${esc(s.name)}</b> ${s.is_trusted?'<span class=tag>موثوق</span>':''}<button class="btn s" onclick="trust('${s.id}',${!s.is_trusted})">${s.is_trusted?'إلغاء التوثيق':'توثيق المحل'}</button></div>`).join(''))}};
+
+async function myStore(){if(!STORE){const{data}=await sb.from('stores').select('*').eq('owner_id',me.id).maybeSingle();STORE=data}return STORE}
+async function prod(id){const{data:p}=await sb.from('products').select('*,stores(name,accepting_orders)').eq('id',id).single();P=p;
+v(`<button class=lnk onclick="go('shop')">رجوع</button><div class=imgs>${(p.images||[]).map(i=>`<img src="${esc(i)}">`).join('')}${p.video_url?`<video src="${esc(p.video_url)}" controls playsinline></video>`:''}</div>
+<h2 style="margin:0">${esc(p.name)}</h2><div class=mut>${esc(p.stores.name)}</div><h3>${p.price} ج</h3><div class=card><pre>${esc(p.description||'')}</pre></div>
+<div class=card>${p.sizes?.length?`<select id=sz>${p.sizes.map(s=>`<option>${esc(s)}</option>`).join('')}</select>`:''}${p.colors?.length?`<select id=cl>${p.colors.map(s=>`<option>${esc(s)}</option>`).join('')}</select>`:''}
+<input id=qt type=number value=1 min=1><input id=n placeholder="الاسم" value="${esc(me.full_name)}"><input id=ph type=tel placeholder="رقم الهاتف" value="${esc(me.phone||'')}"><input id=ad placeholder="العنوان بالتفصيل"><input id=nt placeholder="ملاحظات (اختياري)">
+<button class=btn onclick=order()>اطلب الآن</button></div>`)}
+async function order(){const p=P;if(p.stores.accepting_orders===false)return toast('المحل لا يستقبل طلبات الآن');if(!val('n')||!val('ph')||!val('ad'))return toast('اكتب الاسم والهاتف والعنوان');
+const q=+val('qt')||1;const{error}=await sb.from('orders').insert({customer_id:me.id,store_id:p.store_id,product_id:p.id,customer_name:val('n'),customer_phone:val('ph'),address:val('ad'),size:$('#sz')?.value,color:$('#cl')?.value,qty:q,notes:val('nt'),price:p.price*q,status:'confirmed'});
+if(error)return toast('تعذر إرسال الطلب');toast('تم إرسال طلبك');go('my')}
+async function got(id){await sb.from('orders').update({received_at:new Date().toISOString(),status:'completed'}).eq('id',id);go('my')}
+async function tg(id,a){await sb.from('products').update({is_active:a}).eq('id',id);go('mine')}
+async function us(id,s){await sb.from('orders').update({status:s}).eq('id',id);go('sord')}
+async function trust(id,t){await sb.from('stores').update({is_trusted:t}).eq('id',id);go('stores')}
+async function up(f){const path=`${me.id}/${Date.now()}_${f.name.replace(/[^\w.]/g,'')}`;const{error}=await sb.storage.from('media').upload(path,f);if(error)throw error;return sb.storage.from('media').getPublicUrl(path).data.publicUrl}
+async function save(){try{const s=await myStore();if(!val('pn')||!val('pp'))return toast('اكتب الاسم والسعر');toast('جاري الرفع...');
+const images=await Promise.all([...$('#im').files].map(up)),vf=$('#vd').files[0],video=vf?await up(vf):null,L=i=>val(i).split(/[,،]/).map(x=>x.trim()).filter(Boolean);
+const{error}=await sb.from('products').insert({store_id:s.id,name:val('pn'),price:+val('pp'),sizes:L('ps'),colors:L('pc'),quantity:+val('pq')||0,images,video_url:video,description:$('#pd').value});
+if(error)throw error;toast('تم نشر المنتج');go('mine')}catch(e){toast('تعذر الحفظ، حاول مرة أخرى')}}
+async function approve(id){const r=R.find(x=>x.id===id),code=String(Math.floor(100000+Math.random()*900000));
+const t=supabase.createClient(URL_,KEY,{auth:{persistSession:false,autoRefreshToken:false}});
+const{data,error}=await t.auth.signUp({email:mail(r.username),password:code});if(error||!data.user)return toast(error?.message||'تعذر إنشاء الحساب');
+const a=await sb.from('profiles').insert({id:data.user.id,username:r.username,full_name:r.full_name,phone:r.phone,whatsapp:r.whatsapp,role:r.role,status:'approved'});if(a.error)return toast('تعذر حفظ الحساب');
+if(r.role=='merchant')await sb.from('stores').insert({owner_id:data.user.id,name:r.store_name||r.full_name});
+await sb.from('registrations').update({status:'approved'}).eq('id',id);
+const msg=`أهلاً ${r.full_name} 👋\nتمت الموافقة على حسابك في طلبات توكي شوبينج (${r.role=='merchant'?'حساب تجاري':'زبون'}).\nاسم المستخدم: ${r.username}\nالرمز: ${code}\nغيّر الرمز بعد أول دخول.`;
+const d=document.createElement('div');d.id='sh';d.innerHTML=`<div><h3>تمت الموافقة على ${esc(r.full_name)}</h3><p>اسم المستخدم: <b>${esc(r.username)}</b><br>الرمز: <b>${code}</b></p><a class="btn g" target=_blank href="${wa(r.whatsapp,msg)}">إرسال الرمز بالواتساب</a><button class="btn s" onclick="this.closest('#sh').remove();go('regs')">تم</button></div>`;document.body.append(d)}
+async function rej(id){await sb.from('registrations').update({status:'rejected'}).eq('id',id);go('regs')}
+boot();
+</script></body></html>
