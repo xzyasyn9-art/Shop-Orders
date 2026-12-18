@@ -153,3 +153,34 @@ if(me&&u==me.username){await sb.auth.signOut({scope:'local'});me=null;STORE=null
 async function addAcc(){document.getElementById('sh')?.remove();await saveAcc();loginView()}
 out=async()=>{const u=me?.username,A=accs();if(u){delete A[u];asave(A)}await sb.auth.signOut({scope:'local'});me=null;STORE=null;loginView()};
 const _lv2=loginView;loginView=function(){_lv2();const A=accs(),k=Object.keys(A);if(k.length)$('.wrap')?.insertAdjacentHTML('beforeend',`<div class=card><b>الحسابات المحفوظة على هذا الجهاز</b>${k.map(u=>`<button class="btn s" onclick="swAcc('${u}')">${esc(A[u].n)} · ${RL[A[u].r]}</button>`).join('')}</div>`)};
+document.head.insertAdjacentHTML('beforeend',`<style>
+@keyframes shm{to{background-position:-200% 0}}
+.sk{aspect-ratio:3/4;border-radius:16px;background:linear-gradient(90deg,var(--line),var(--card),var(--line));background-size:200% 100%;animation:shm 1.2s infinite}
+.ph{position:relative}.ph img{width:100%;aspect-ratio:3/4;object-fit:cover;display:block;background:var(--line)}
+.bd{position:absolute;top:8px;inset-inline-start:8px;background:#F0A500;color:#14232B;font-style:normal;font-size:11px;font-weight:800;padding:3px 8px;border-radius:99px}
+.bd.out{background:var(--bad);color:#fff;top:auto;bottom:8px}
+.pp{position:absolute;bottom:8px;inset-inline-end:8px;background:var(--p);color:#fff;font-style:normal;font-weight:800;font-size:13px;padding:3px 10px;border-radius:99px}
+.pc{padding-bottom:10px}.pc b{font-size:14px}.pc small{font-size:12px}
+.fl{display:flex;gap:8px;overflow-x:auto;margin-bottom:10px}.fl>*{flex:0 0 130px;margin:0!important}
+.ban{background:linear-gradient(120deg,var(--p),#C2415D);color:#fff;border-radius:16px;padding:16px;margin-bottom:12px;display:flex;flex-direction:column;gap:2px}.ban b{font-size:18px}
+nav button{font-size:11px}
+</style>`);
+const SKEL=`<div class=grid>${'<div class=sk></div>'.repeat(6)}</div>`;
+const IC={shop:'🛍️',cart:'🛒',my:'📦',cmp:'💬',mine:'👕',add:'➕',sord:'📋',dash:'📊',regs:'👥',aord:'🧾',late:'⏰',stores:'🏬',team:'🧑‍💼'};
+const _shl4=shell;shell=async function(){await _shl4();const m=$('#v');if(m&&!m.innerHTML)m.innerHTML=SKEL;
+document.querySelectorAll('nav button').forEach(b=>{const k=(b.getAttribute('onclick').match(/'(.+?)'/)||[])[1];b.innerHTML=`<span style="font-size:19px;display:block">${IC[k]||'•'}</span>${b.textContent}`})};
+const shrink=f=>new Promise(r=>{if(!f.type.startsWith('image/'))return r(f);const i=new Image(),u=URL.createObjectURL(f);
+i.onload=()=>{const s=Math.min(1,1080/Math.max(i.width,i.height)),c=document.createElement('canvas');c.width=Math.round(i.width*s);c.height=Math.round(i.height*s);c.getContext('2d').drawImage(i,0,0,c.width,c.height);
+c.toBlob(b=>{URL.revokeObjectURL(u);r(b?new File([b],f.name.replace(/\.\w+$/,'')+'.jpg',{type:'image/jpeg'}):f)},'image/jpeg',.8)};i.onerror=()=>r(f);i.src=u});
+up=async f=>{if(f.type.startsWith('video/')&&f.size>25e6)throw new Error('video too big');f=await shrink(f);
+const path=`${me.id}/${Date.now()}_${f.name.replace(/[^\w.]/g,'')}`,{error}=await sb.storage.from('media').upload(path,f,{cacheControl:'31536000'});if(error)throw error;return sb.storage.from('media').getPublicUrl(path).data.publicUrl};
+const _ad=VIEWS.add;VIEWS.add=()=>{_ad();const x=$('#vd');if(x)x.onchange=e=>{if(e.target.files[0]?.size>25e6){toast('الفيديو أكبر من 25 ميجا، اختر فيديو أقصر');e.target.value=''}}};
+const _p5=prod;prod=async id=>{await _p5(id);document.querySelectorAll('#v video').forEach(x=>{x.poster=P.images?.[0]||''});document.querySelectorAll('#v .imgs img').forEach(x=>{x.loading='lazy';x.decoding='async'})};
+const SC={t:0,d:null};
+VIEWS.shop=async()=>{if(SC.d&&Date.now()-SC.t<30000)return drawShop(SC.d);v(SKEL);
+const[{data:ps},{data:rk},m]=await Promise.all([sb.from('products').select('id,name,price,images,sizes,colors,quantity,store_id,stores(name)').eq('is_active',true).order('created_at',{ascending:false}),sb.rpc('rank_products'),RTG()]);
+SC.d={ps:ps||[],rk:Object.fromEntries((rk||[]).map(r=>[r.product_id,+r.score])),m};SC.t=Date.now();drawShop(SC.d)};
+function drawShop({ps,rk,m}){const L=[...ps].sort((a,b)=>(rk[b.id]??0)-(rk[a.id]??0)),hot=new Set(L.filter(p=>(rk[p.id]??0)>0).slice(0,3).map(p=>p.id)),U=k=>[...new Set(ps.flatMap(p=>p[k]||[]))],O=k=>U(k).map(s=>`<option>${esc(s)}</option>`).join('');
+v(`<input id=q placeholder="🔍 ابحث عن قطعة"><div class=fl><input id=fp type=number placeholder="السعر حتى"><select id=fs><option value="">كل المقاسات</option>${O('sizes')}</select><select id=fc><option value="">كل الألوان</option>${O('colors')}</select></div><div class=ban><b>عروض الموسم</b><span>كولكشن جديد من أفضل المحلات</span></div><h3 style="margin:6px 0 10px">الأكثر طلباً</h3><div class=grid>${L.map(p=>{const r=m['p'+p.id];return `<div class=pc data-n="${esc(p.name)}" data-pr="${p.price}" data-sz="|${(p.sizes||[]).join('|')}|" data-cl="|${(p.colors||[]).join('|')}|" onclick="prod('${p.id}')"><div class=ph><img src="${esc(p.images?.[0]||'')}" loading=lazy decoding=async alt="">${hot.has(p.id)?'<i class=bd>🔥 الأكثر طلباً</i>':''}${p.quantity<=0?'<i class="bd out">نفد</i>':''}<i class=pp>${p.price} ج</i></div><b>${esc(p.name)}</b><small>${esc(p.stores?.name)}${r?' · ⭐ '+(+r.a).toFixed(1):''}</small></div>`}).join('')}</div>${L.length?'':'<p class=mut>لا توجد منتجات بعد</p>'}`);
+const cs=[...document.querySelectorAll('.pc')],flt=()=>{const q=val('q'),mx=+val('fp')||1e9,s=val('fs'),c=val('fc');cs.forEach(e=>e.hidden=!(e.dataset.n.includes(q)&&+e.dataset.pr<=mx&&(!s||e.dataset.sz.includes('|'+s+'|'))&&(!c||e.dataset.cl.includes('|'+c+'|'))))};
+['q','fp','fs','fc'].forEach(i=>{$('#'+i).oninput=flt;$('#'+i).onchange=flt})}

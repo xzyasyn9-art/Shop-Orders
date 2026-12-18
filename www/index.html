@@ -1,7 +1,7 @@
 <!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>طلبات توكي شوبينج</title><meta name="theme-color" content="#14232B">
-<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;800&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
 <style>
 :root{--paper:#F2F5F4;--card:#fff;--ink:#14232B;--mut:#6B7A80;--line:#DCE3E2;--acc:#F0A500;--ok:#1E8E5A;--bad:#C73E3E}
 @media(prefers-color-scheme:dark){:root{--paper:#0E171C;--card:#17262D;--ink:#EAF0F0;--mut:#93A3A9;--line:#26383F}}
@@ -94,7 +94,7 @@ async stores(){const{data}=await sb.from('stores').select('*').order('name');v((
 
 async function myStore(){if(!STORE){const{data}=await sb.from('stores').select('*').eq('owner_id',me.id).maybeSingle();STORE=data}return STORE}
 async function prod(id){const{data:p}=await sb.from('products').select('*,stores(name,accepting_orders)').eq('id',id).single();P=p;
-v(`<button class=lnk onclick="go('shop')">رجوع</button><div class=imgs>${(p.images||[]).map(i=>`<img src="${esc(i)}">`).join('')}${p.video_url?`<video src="${esc(p.video_url)}" controls playsinline></video>`:''}</div>
+v(`<button class=lnk onclick="go('shop')">رجوع</button><div class=imgs>${(p.images||[]).map(i=>`<img src="${esc(i)}">`).join('')}${p.video_url?`<video preload="none" src="${esc(p.video_url)}" controls playsinline></video>`:''}</div>
 <h2 style="margin:0">${esc(p.name)}</h2><div class=mut>${esc(p.stores.name)}</div><h3>${p.price} ج</h3><div class=card><pre>${esc(p.description||'')}</pre></div>
 <div class=card>${p.sizes?.length?`<select id=sz>${p.sizes.map(s=>`<option>${esc(s)}</option>`).join('')}</select>`:''}${p.colors?.length?`<select id=cl>${p.colors.map(s=>`<option>${esc(s)}</option>`).join('')}</select>`:''}
 <input id=qt type=number value=1 min=1><input id=n placeholder="الاسم" value="${esc(me.full_name)}"><input id=ph type=tel placeholder="رقم الهاتف" value="${esc(me.phone||'')}"><input id=ad placeholder="العنوان بالتفصيل"><input id=nt placeholder="ملاحظات (اختياري)">
