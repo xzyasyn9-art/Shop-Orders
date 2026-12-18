@@ -98,3 +98,21 @@ const[t,a,l,cm,sp]=await Promise.all([c(sb.from('orders').select('*',H)),c(sb.fr
 const{data:o}=await sb.from('orders').select('*,products(name),stores(name)').order('created_at',{ascending:false}).limit(5);
 const K=(n,t2,g,r)=>`<div class=card onclick="go('${g}')" style="margin:0${r&&n?';border-color:var(--bad)':''}"><small class=mut>${t2}</small><h2 style="margin:4px 0 0">${n}</h2></div>`;
 v(`<div class=grid style="margin-bottom:12px">${K(t,'إجمالي المشتريات','aord')}${K(a,'الطلبات النشطة','aord')}${K(l,'متأخرة عن أسبوع','late',1)}${K(cm,'شكاوى مفتوحة','cmp',1)}${K(sp,'محلات موقوفة / إجازة','stores')}</div><button class="btn s" onclick="go('stores')">بحث عن محل بالاسم</button><h3>آخر الطلبات</h3>`+(o||[]).map(x=>oc(x)).join(''))};
+document.head.insertAdjacentHTML('beforeend',`<style>
+:root{--p:#8E1B3A;--paper:#F7F8FA}
+@media(prefers-color-scheme:dark){:root{--paper:#0F1115}body[data-role=admin],body[data-role=super_admin]{--p:#4C86A8}}
+body[data-role=customer]{--p:#8E1B3A}body[data-role=merchant]{--p:#F26B1D}body[data-role=admin],body[data-role=super_admin]{--p:#14232B}
+.hero{background:var(--p)}.hero p{color:#FFE2B0}
+.btn:not(.s):not(.g):not(.r){background:var(--p);color:#fff}
+.card,.pc{border-radius:16px;box-shadow:0 1px 4px #0001}
+.pr{color:var(--p)}
+body[data-role=customer] header,body[data-role=merchant] header{background:var(--card);color:var(--ink);border-bottom:1px solid var(--line)}
+body[data-role=customer] header span,body[data-role=merchant] header span{color:var(--p)}
+body[data-role=customer] header button,body[data-role=merchant] header button{color:var(--ink);border-color:var(--line)}
+body[data-role=customer] nav,body[data-role=merchant] nav{background:var(--card);border-top:1px solid var(--line)}
+body[data-role=customer] nav button,body[data-role=merchant] nav button{color:var(--mut)}
+body[data-role=customer] nav .on,body[data-role=merchant] nav .on{color:var(--p);box-shadow:inset 0 3px var(--p)}
+</style>`);
+const _shl=shell;shell=function(){document.body.dataset.role=me.role;_shl()};
+const _lv=loginView;loginView=function(){delete document.body.dataset.role;_lv()};
+const _sh3=VIEWS.shop;VIEWS.shop=async()=>{await _sh3();$('#v input')?.insertAdjacentHTML('afterend','<div class=card style="background:linear-gradient(120deg,var(--p),#C2415D);color:#fff;border:0"><b style="font-size:18px">عروض الموسم</b><div>كولكشن جديد من أفضل المحلات</div></div><h3 style="margin:4px 0 8px">الأكثر طلباً</h3>')};
