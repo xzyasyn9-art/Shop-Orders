@@ -140,3 +140,16 @@ const U=k=>[...new Set((data||[]).flatMap(p=>p[k]||[]))],O=k=>U(k).map(s=>`<opti
 inp.insertAdjacentHTML('afterend',`<div class=row><input id=fp type=number placeholder="السعر حتى"><select id=fs><option value="">كل المقاسات</option>${O('sizes')}</select><select id=fc><option value="">كل الألوان</option>${O('colors')}</select></div>`);
 const flt=()=>{const q=val('q'),mx=+val('fp')||1e9,s=val('fs'),c=val('fc');cs.forEach(e=>e.hidden=!(e.dataset.n.includes(q)&&+e.dataset.pr<=mx&&(!s||e.dataset.sz.includes('|'+s+'|'))&&(!c||e.dataset.cl.includes('|'+c+'|'))))};
 ['q','fp','fs','fc'].forEach(i=>{$('#'+i).oninput=flt;$('#'+i).onchange=flt})};
+const AK='toki_accts',RL={customer:'زبون',merchant:'تاجر',admin:'إدارة',super_admin:'مدير عام'};
+const accs=()=>{try{return JSON.parse(localStorage.getItem(AK)||'{}')}catch{return{}}},asave=a=>{try{localStorage.setItem(AK,JSON.stringify(a))}catch{}};
+async function saveAcc(){if(!me)return;const{data:{session}}=await sb.auth.getSession();if(!session)return;const A=accs();if(!A[me.username]&&Object.keys(A).length>=50)return toast('الحد الأقصى 50 حساب على الجهاز');
+A[me.username]={n:me.full_name,r:me.role,at:session.access_token,rt:session.refresh_token};asave(A)}
+const _shl3=shell;shell=async function(){await _shl3();const h=$('header span');if(h){h.textContent=me.full_name+' ▾';h.style.cursor='pointer';h.onclick=accSheet}saveAcc()};
+function accSheet(){const A=accs(),k=Object.keys(A);sheet(`<h3>حساباتي (${k.length}/50)</h3>${k.map(u=>`<div class=row style="align-items:center;margin-bottom:6px"><button class="btn ${u==me?.username?'':'s'}" style="flex:3" onclick="swAcc('${u}')">${esc(A[u].n)} · ${RL[A[u].r]}</button><button class="btn s" style="flex:none;width:44px" onclick="delAcc('${u}')">✕</button></div>`).join('')}<button class="btn g" onclick="addAcc()">+ إضافة حساب</button>`)}
+async function swAcc(u){document.getElementById('sh')?.remove();if(me&&u==me.username)return;await saveAcc();const a=accs()[u];if(!a)return;
+const{error}=await sb.auth.setSession({access_token:a.at,refresh_token:a.rt});if(error){toast('انتهت جلسة هذا الحساب، سجّل الدخول من جديد');return loginView()}me=null;STORE=null;P=null;boot()}
+async function delAcc(u){const A=accs();delete A[u];asave(A);document.getElementById('sh')?.remove();
+if(me&&u==me.username){await sb.auth.signOut({scope:'local'});me=null;STORE=null;const k=Object.keys(A);k.length?swAcc(k[0]):loginView()}else accSheet()}
+async function addAcc(){document.getElementById('sh')?.remove();await saveAcc();loginView()}
+out=async()=>{const u=me?.username,A=accs();if(u){delete A[u];asave(A)}await sb.auth.signOut({scope:'local'});me=null;STORE=null;loginView()};
+const _lv2=loginView;loginView=function(){_lv2();const A=accs(),k=Object.keys(A);if(k.length)$('.wrap')?.insertAdjacentHTML('beforeend',`<div class=card><b>الحسابات المحفوظة على هذا الجهاز</b>${k.map(u=>`<button class="btn s" onclick="swAcc('${u}')">${esc(A[u].n)} · ${RL[A[u].r]}</button>`).join('')}</div>`)};
