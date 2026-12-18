@@ -10,7 +10,7 @@ const sheet=h=>{const d=document.createElement('div');d.id='sh';d.innerHTML=`<di
 VIEWS.my=async()=>{const{data}=await sb.from('orders').select('*,products(name),stores(name)').eq('customer_id',me.id).order('created_at',{ascending:false});
 v((data||[]).map(o=>{const open=!o.received_at&&o.status!='cancelled',late=open&&days(o.deadline_at)<0;
 return oc(o,(open?`<button class="btn g" onclick="rcv('${o.id}')">تم الاستلام</button>`:'')+(['new','confirmed'].includes(o.status)?`<div class=row><button class="btn s" onclick="eform('${o.id}')">تعديل</button><button class="btn s" onclick="cxl('${o.id}')">إلغاء</button></div>`:'')+(o.status!='cancelled'?`<button class="btn ${late?'r':'s'}" onclick="cmpForm('${o.id}','${o.store_id}')">${late?'شكوى تأخير توصيل':'شكوى / تواصل مع المحل'}</button>`:''))}).join('')||'<p class=mut>لا توجد طلبات</p>')};
-const rcv=async id=>{const{error}=await sb.rpc('confirm_receipt',{p_id:id});if(error)return er(error);go('my')};
+const rcv=async id=>{const{error}=await sb.rpc('confirm_receipt',{p_id:id});if(error)return er(error);go('my');rform(id)};
 const cxl=async id=>{const{error}=await sb.rpc('cancel_order',{p_id:id});error?er(error):toast('تم إلغاء الطلب');go('my')};
 async function eform(id){const{data:o}=await sb.from('orders').select('*').eq('id',id).single();
 v(`<div class=card><b>تعديل الطلب #${o.order_no}</b><input id=ad value="${esc(o.address)}"><input id=sz placeholder="المقاس" value="${esc(o.size||'')}"><input id=cl placeholder="اللون" value="${esc(o.color||'')}"><input id=nt placeholder="ملاحظات" value="${esc(o.notes||'')}"><button class=btn onclick="esv('${id}')">حفظ التعديل</button><button class=lnk onclick="go('my')">رجوع</button></div>`)}
@@ -56,3 +56,17 @@ v(`<button class=lnk onclick="go('stores')">رجوع</button><div class=card><h3
 <button class="btn g" onclick="lift('${id}')">فك كل العقوبات</button><button class="btn s" onclick="trust('${id}',${!s.is_trusted})">${s.is_trusted?'إلغاء التوثيق':'توثيق المحل'}</button></div>`)}
 const pen=async(id,k,h)=>{const{error}=await sb.rpc('apply_penalty',{p_store:id,p_kind:k,p_reason:val('rs')||null,p_hours:h});if(error)return er(error);toast('تم تطبيق العقوبة');sprof(id)};
 const lift=async id=>{const{error}=await sb.rpc('lift_penalties',{p_store:id});if(error)return er(error);toast('تم فك العقوبات');sprof(id)};
+let RT={p:0,s:0};
+const star=k=>[1,2,3,4,5].map(i=>`<span data-k="${k}" data-i="${i}" onclick="setStar('${k}',${i})" style="font-size:34px;color:#999">★</span>`).join('');
+const setStar=(k,n)=>{RT[k]=n;document.querySelectorAll(`[data-k="${k}"]`).forEach(e=>e.style.color=+e.dataset.i<=n?'#F0A500':'#999')};
+const rform=id=>{RT={p:0,s:0};sheet(`<h3>تم الاستلام بنجاح 🎉</h3><p>شكراً لشرائك. قيّم القطعة:</p><div>${star('p')}</div><p>وقيّم المحل (الخامة والمقاس والالتزام بالوقت):</p><div>${star('s')}</div><input id=rc placeholder="تعليق قصير (اختياري)"><button class=btn onclick="rsub('${id}')">إرسال التقييم</button>`)};
+const rsub=async id=>{if(!RT.p||!RT.s)return toast('اختر عدد النجوم للقطعة وللمحل');const{error}=await sb.rpc('submit_review',{p_order:id,p_pstars:RT.p,p_sstars:RT.s,p_comment:val('rc')});if(error)return er(error);document.getElementById('sh')?.remove();toast('شكراً على تقييمك');go('shop')};
+const RTG=async()=>{const{data}=await sb.rpc('ratings'),m={};(data||[]).forEach(r=>m[r.kind+r.id]=r);return m};
+const rtx=r=>r?`⭐ ${(+r.a).toFixed(1)} (${r.n})`:'جديد';
+const _sh2=VIEWS.shop;VIEWS.shop=async()=>{await _sh2();const m=await RTG();document.querySelectorAll('.pc').forEach(e=>{const id=e.getAttribute('onclick').match(/'(.+?)'/)[1];e.insertAdjacentHTML('beforeend',`<small>${rtx(m['p'+id])}</small>`)})};
+const _p2=prod;prod=async id=>{await _p2(id);const m=await RTG();$('#v h2')?.insertAdjacentHTML('afterend',`<div>${rtx(m['p'+id])} · المحل ${rtx(m['s'+P.store_id])}</div>`)};
+const _my=VIEWS.my;VIEWS.my=async()=>{await _my();const[{data:co},{data:rv}]=await Promise.all([sb.from('orders').select('id').eq('customer_id',me.id).eq('status','completed'),sb.from('reviews').select('order_id').eq('customer_id',me.id)]);
+const done=new Set((rv||[]).map(r=>r.order_id)),comp=new Set((co||[]).map(o=>o.id));
+document.querySelectorAll('button[onclick^="cmpForm"]').forEach(b=>{const id=b.getAttribute('onclick').match(/'(.+?)'/)[1];if(comp.has(id)&&!done.has(id))b.insertAdjacentHTML('beforebegin',`<button class="btn" onclick="rform('${id}')">قيّم الطلب ⭐</button>`)})};
+const _mi2=VIEWS.mine;VIEWS.mine=async()=>{await _mi2();const s=await myStore();if(!s)return;const m=await RTG();$('#v h3')?.insertAdjacentHTML('afterend',`<div>تقييم محلك: ${rtx(m['s'+s.id])}</div>`)};
+const _sp=sprof;sprof=async id=>{await _sp(id);const m=await RTG();$('#v h3')?.insertAdjacentHTML('afterend',`<div>تقييم المحل: ${rtx(m['s'+id])}</div>`)};
